@@ -10,6 +10,14 @@ name: release-please
 on:
   push:
     branches: [main]
+    # A release commit always changes CHANGELOG.md, so it is never filtered; workflow and Renovate config edits alone need no release run.
+    paths-ignore:
+      - ".github/**"
+      - "renovate.json"
+      - "renovate.json5"
+      - ".renovaterc"
+      - ".renovaterc.json"
+      - ".renovaterc.json5"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +30,7 @@ concurrency:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write # exchanged for a tailnet identity and an OpenBao token
