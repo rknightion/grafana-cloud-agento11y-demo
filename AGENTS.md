@@ -111,6 +111,13 @@ scrub, Node tests), including offline use-case plans and the default compatibili
 The mock-provider checks use OpenTofu 1.13.1 or newer. `just ci` adds image builds and needs Docker. `tofu -chdir=terraform validate`
 needs `tofu -chdir=terraform init -backend=false` after a provider lock bump.
 
+Install `uv` before `just setup`. Project Python checks and tests use the locked Python 3.15
+project. Deployed scripts still run on the host or image's system Python. The workstation login
+browser keeps its own image virtual environment so the development lock does not change the image.
+The isolated CI scrub job must keep using standard-library Python and the default-branch scanner,
+not the pull request's Python project. The renderer must remain compatible with AL2023's system
+Python 3.9. Any change to its bytes changes the EC2 user-data hash and replaces the host on apply.
+
 ## Releases
 
 release-please cuts `vX.Y.Z` from conventional commits. Its PR bumps `terraform/variables.tf`

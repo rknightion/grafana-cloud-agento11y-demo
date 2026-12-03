@@ -48,6 +48,7 @@ docs/superpowers/
 node_modules/
 __pycache__/
 *.py[cod]
+.venv/
 .scrub-denylist
 
 # Injected by the docs hub at build time — never commit these.

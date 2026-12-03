@@ -7,6 +7,7 @@ is no longer configured. Amounts are whole-number strings of USD cents.
 
 Environment: GATEWAY_URL, ADMIN_KEY_FILE, CA_FILE, SPEND_CAPS (JSON list rendered by render.py).
 """
+
 import json
 import os
 import ssl
@@ -17,7 +18,9 @@ import urllib.request
 
 BASE = os.environ["GATEWAY_URL"].rstrip("/")
 CTX = ssl.create_default_context(cafile=os.environ.get("CA_FILE", "/etc/agent-host/ca.pem"))
-with open(os.environ.get("ADMIN_KEY_FILE", "/run/secrets/gateway_admin_write_key"), encoding="utf-8") as fh:
+with open(
+    os.environ.get("ADMIN_KEY_FILE", "/run/secrets/gateway_admin_write_key"), encoding="utf-8"
+) as fh:
     KEY = fh.read().strip()
 DESIRED = json.loads(os.environ.get("SPEND_CAPS", "[]"))
 
@@ -28,8 +31,16 @@ def log(msg):
 
 def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method, headers={
-        "x-api-key": KEY, "content-type": "application/json", "accept": "application/json"})
+    req = urllib.request.Request(
+        BASE + path,
+        data=data,
+        method=method,
+        headers={
+            "x-api-key": KEY,
+            "content-type": "application/json",
+            "accept": "application/json",
+        },
+    )
     with urllib.request.urlopen(req, context=CTX, timeout=30) as resp:
         raw = resp.read()
         return json.loads(raw) if raw else {}
@@ -72,7 +83,9 @@ def main():
         for attempt in range(5):
             try:
                 res = call("POST", "/v1/organizations/spend_limits", cap)
-                log(f"set {cap['scope']} {cap['period']} = {cap['amount']} cents ({res.get('id', '?')})")
+                log(
+                    f"set {cap['scope']} {cap['period']} = {cap['amount']} cents ({res.get('id', '?')})"
+                )
                 break
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode(errors="replace")[:300]

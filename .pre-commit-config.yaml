@@ -17,12 +17,12 @@ repos:
     hooks:
       - id: scrub-check
         name: scrub-check (private denylist)
-        entry: python3 tools/scrub_check.py
+        entry: uv run --locked python tools/scrub_check.py
         language: system
         pass_filenames: true
       - id: scrub-check-message
         name: scrub-check commit message
-        entry: python3 tools/scrub_check.py
+        entry: uv run --locked python tools/scrub_check.py
         language: system
         stages: [commit-msg]
       - id: tofu-fmt
