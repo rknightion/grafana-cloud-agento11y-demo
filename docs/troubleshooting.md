@@ -37,7 +37,7 @@ symptom table.
 | Gateway audit log present, Claude Code OpenTelemetry tabs empty | The gateway's `forward_to` export is failing: `sudo docker compose logs gateway` on the host. |
 | Gateway spend tab empty or datasource errors | `sudo docker compose logs pdc-agent postgres-grants` on the host. The datasource's connection test in Grafana should succeed once the PDC agent is connected. |
 | Claude Code sessions end with `rc=124` or Bedrock errors in the audit log | Bedrock access for the agent host role, or throttling. |
-| 429s in the gateway audit log | A spend cap was reached. Expected for the capped developer; see [coding-agents.md](coding-agents.md#spend-caps). |
+| 429s in the gateway audit log | A spend cap was reached. Expected for the capped developer; see [coding-agents.md](coding-agents.md#spend-caps-claude-gateway-only). |
 | No LLM-judge scores | The Agent Observability judge provider is not configured for Bedrock, or its credentials cannot invoke the judge model. Regex and heuristic evaluators still score. |
 | Guard alert never fires | PII probes are about one session in five, so give it an hour. Check the plugin is loaded (*OpenTelemetry: hooks, permissions and plugins* tab) and that guard calls are not timing out (a timeout fails open). |
 | Bedrock *What Bedrock saw* tab empty | Expected unless `bedrock_invocation_logging_enabled = true`. |
