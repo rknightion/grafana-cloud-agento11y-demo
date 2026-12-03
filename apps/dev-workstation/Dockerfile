@@ -109,8 +109,13 @@ ENV UV_TOOL_DIR=/opt/uv-tools \
     PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 
 # Both the image's python3 and the Python environments below use the managed runtime pinned
-# in uv's download catalogue. No Python download is needed when the container starts.
-RUN UV_PYTHON_BIN_DIR=/usr/local/bin uv --no-config --no-cache python install --default 3.15.2
+# in uv's download catalogue. Use uv for environments and packages, not pip or ensurepip.
+# Remove pip and its bundled bootstrap wheel in the installing layer so neither ships.
+# The uninstall override is scoped to the interpreter this image just installed.
+RUN UV_PYTHON_BIN_DIR=/usr/local/bin uv --no-config --no-cache python install --default 3.15.2 \
+    && uv --no-config --no-cache --offline pip uninstall --python /usr/local/bin/python3 --break-system-packages pip \
+    && stdlib="$(/usr/local/bin/python3 -IB -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')" \
+    && rm -rf "$stdlib/ensurepip"
 
 # stdio MCP servers, installed now so no session waits on a package download.
 RUN uv tool install --python /usr/local/bin/python3 "mcp-server-time==${MCP_PY_VERSION}" \
@@ -192,5 +197,6 @@ ENV HOME=/home/node \
 
 USER 1000:1000
 WORKDIR /home/node/work
-RUN python3 -I -c 'import sys; raise SystemExit(sys.version_info[:2] != (3, 15))'
+RUN python3 -IB -c 'import sys; raise SystemExit(sys.version_info[:2] != (3, 15))' \
+    && python3 -IB -c 'from importlib.util import find_spec; remaining = [name for name in ("pip", "ensurepip") if find_spec(name) is not None]; raise SystemExit("Unexpected bootstrap modules: " + ", ".join(remaining) if remaining else 0)'
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/dev-entrypoint"]
