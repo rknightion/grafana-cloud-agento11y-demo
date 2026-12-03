@@ -47,7 +47,7 @@ def main(argv):
         try:
             with open(path, encoding="utf-8") as source:
                 text = source.read()
-        except (UnicodeDecodeError, OSError):
+        except UnicodeDecodeError, OSError:
             continue
         for n, line in enumerate(text.splitlines(), 1):
             for p in pats:

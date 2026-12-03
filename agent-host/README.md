@@ -24,14 +24,15 @@ configured by hand.
 
 1. cloud-init (`cloud-init.yaml.tftpl`) writes the static `/etc/agent-host/host.json`, installs
    the render bundle (`render/`, `config/`, `host/`) from the module's S3 bucket after checking
-   each file's SHA-256 against user_data, installs Docker, iptables and a pinned, checksum-verified
-   compose plugin, and enables `agent-host.service` and `agent-host-refresh.timer`.
+   each file's SHA-256 against user_data, and installs Docker, iptables and a pinned,
+   checksum-verified compose plugin. It provisions the root-only Python 3.15 runtime with
+   checksum-verified uv before enabling `agent-host.service` and `agent-host-refresh.timer`.
 2. Docker starts only after `agent-host-firewall` has isolated the developer and PDC bridges (see
    Networks); the rules are re-applied after Docker starts and before every compose run.
 3. `agent-host.service` applies security updates, then runs `/usr/local/sbin/agent-host-up`. That
-   pipes the agent-host secret from Secrets Manager into `render.py`, which runs as root on the
-   host's own Python so no container image ever sees the whole secret, then runs
-   `docker compose up`. Images are pulled only when missing, so a tag is never silently re-pulled.
+   pipes the agent-host secret from Secrets Manager into `render.py`, which runs as root in
+   Python isolated mode so no container image ever sees the whole secret. A failed render stops
+   before `docker compose up`. Images are pulled only when missing, so a tag is never silently re-pulled.
 4. The renderer writes `/etc/agent-host/compose.yaml`, `config/gateway.yaml` (secrets appear only
    as `${file:...}` references), and one 0400 file per secret under `secrets/<consumer>/`, owned by
    the uid of the container that reads it.
@@ -39,6 +40,10 @@ configured by hand.
    or a knob in its `config` key such as `traffic_enabled`, spend caps or developers), it
    re-renders and `docker compose up` recreates only the services whose inputs changed. A knob
    change never replaces the host, so the Postgres spend ledger survives.
+
+Existing hosts pick up the new Python runtime at their next normal Terraform replacement, not
+on a reboot or refresh. Changes to user data cause replacement the next time an operator applies
+the updated module. Do not replace a host just to install Python.
 
 Compose order: `claude-install` downloads the pinned Claude Code release into a shared volume and
 verifies it (GPG-signed manifest, then SHA-256), `postgres-bootstrap` creates the roles and

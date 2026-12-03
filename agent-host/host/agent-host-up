@@ -58,7 +58,8 @@ if ((refresh)) && [[ -s "$STATE/secret.sha256" && "$(cat "$STATE/secret.sha256")
 fi
 ((refresh)) && log "agent-host secret changed; re-rendering"
 
-printf '%s' "$secret" | /usr/bin/python3 /opt/agent-host/render/render.py \
+# Use the boot-provisioned interpreter directly; never resolve a project or download at refresh.
+printf '%s' "$secret" | /opt/agent-host/python/bin/python3.15 -I /opt/agent-host/render/render.py \
   --vars "$vars" --secret-stdin --out "$H"
 unset secret
 

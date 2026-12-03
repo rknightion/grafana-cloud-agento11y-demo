@@ -12,8 +12,10 @@
 package_update: false
 packages:
   - docker
+  - gzip
   - iptables-nft
   - jq
+  - tar
 
 write_files:
   - path: /etc/agent-host/host.json
@@ -59,6 +61,36 @@ write_files:
           install -D -o root -g root -m "$mode" "$tmp/f" "$path"
           echo "agent-host-install-bundle: installed $path" >&2
         done
+
+  # Install the renderer runtime once. The pinned uv binary verifies its built-in,
+  # architecture-specific checksum for the exact managed Python release.
+  - path: /usr/local/sbin/agent-host-install-python
+    owner: root:root
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -Eeuo pipefail
+      umask 077
+      uv_version=0.13.12
+      python_version=3.15.2
+      case "$(uname -m)" in
+        aarch64) arch=aarch64; sum=33566e9a9736a658745e843cae59e9d749c46b370ec1a96394a1bbae4cfc64bc ;;
+        x86_64) arch=x86_64; sum=0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee ;;
+        *) echo "agent-host-install-python: unsupported architecture $(uname -m)" >&2; exit 1 ;;
+      esac
+      tmp=$(mktemp -d)
+      trap 'rm -rf -- "$tmp"' EXIT
+      asset=uv-$arch-unknown-linux-gnu
+      curl --proto '=https' -fsSL --retry 5 --retry-all-errors --max-time 120 \
+        "https://github.com/astral-sh/uv/releases/download/$uv_version/$asset.tar.gz" -o "$tmp/uv.tar.gz"
+      echo "$sum  $tmp/uv.tar.gz" | sha256sum -c
+      tar -xzf "$tmp/uv.tar.gz" -C "$tmp" "$asset/uv"
+      install -d -o root -g root -m 0700 /opt/agent-host/python
+      env -i PATH=/usr/bin:/bin TMPDIR="$tmp" UV_PYTHON_BIN_DIR=/opt/agent-host/python/bin \
+        "$tmp/$asset/uv" --no-config --no-cache python install --managed-python \
+        --install-dir /opt/agent-host/python/managed "$python_version"
+      /opt/agent-host/python/bin/python3.15 -I -c \
+        'import sys; raise SystemExit(sys.version_info[:3] != tuple(map(int, sys.argv[1].split("."))))' "$python_version"
 
   # Fail closed: Docker (and every container it restarts at boot) starts only after the
   # isolation rules are in place, and they are re-applied once its own chains exist.
@@ -128,6 +160,7 @@ runcmd:
   - [/usr/local/sbin/agent-host-install-bundle]
   - [systemctl, daemon-reload]
   - [/usr/local/sbin/agent-host-install-compose]
+  - /usr/local/sbin/agent-host-install-python || exit $?
   - [systemctl, enable, --now, docker.service]
   - [systemctl, enable, --now, --no-block, agent-host.service]
   - [systemctl, enable, --now, agent-host-refresh.timer]
