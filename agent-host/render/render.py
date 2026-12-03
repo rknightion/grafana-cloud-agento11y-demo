@@ -1,11 +1,12 @@
-#!/usr/bin/env python3
+#!/opt/agent-host/python/bin/python3.15 -I
 """Render the agent host's docker compose project from host.json and the agent-host secret.
 
-Runs on the host as root with the host's own python3, from the copy cloud-init wrote out of
-user_data (never from a pulled image):
+Runs on the host as root from the verified render bundle, using the isolated Python installed
+by cloud-init (never from a pulled image):
 
     aws secretsmanager get-secret-value ... --query SecretString --output text \
-      | python3 /opt/agent-host/render/render.py --vars /etc/agent-host/host.json \
+      | /opt/agent-host/python/bin/python3.15 -I /opt/agent-host/render/render.py \
+          --vars /etc/agent-host/host.json \
           --secret-stdin --out /etc/agent-host
 
 Inputs

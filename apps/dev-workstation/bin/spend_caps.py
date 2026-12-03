@@ -59,7 +59,7 @@ def wait_ready(limit_s=900):
             with urllib.request.urlopen(BASE + "/readyz", context=CTX, timeout=10) as resp:
                 if resp.status == 200:
                     return
-        except (urllib.error.URLError, OSError):
+        except urllib.error.URLError, OSError:
             pass
         time.sleep(5)
     sys.exit("spend-caps: gateway never became ready")

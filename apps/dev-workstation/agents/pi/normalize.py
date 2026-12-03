@@ -48,7 +48,7 @@ def normalize(lines, process_rc=0):
                     "blocked by hook" in text.lower() or "policy blocked" in text.lower()
                 ):
                     denials.append({"tool_name": event.get("toolName", "unknown")})
-    except (ValueError, TypeError, AttributeError):
+    except ValueError, TypeError, AttributeError:
         invalid = "Pi emitted malformed JSON events"
     failed = bool(
         process_rc

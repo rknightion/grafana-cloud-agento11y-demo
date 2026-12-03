@@ -82,7 +82,7 @@ def auth_status():
             check=False,
         )
         return json.loads(out.stdout or "{}")
-    except (subprocess.SubprocessError, json.JSONDecodeError, OSError):
+    except subprocess.SubprocessError, json.JSONDecodeError, OSError:
         return {}
 
 

@@ -88,7 +88,7 @@ ARG APT_SECURITY_FLOORS="libexpat1:2.5.0-1+deb12u5 libbrotli1:1.0.9-2+deb12u1"
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends \
-       ca-certificates curl git gpgv jq libjq1 less openssl procps python3 python3-yaml tini tmux \
+       ca-certificates curl git gpgv jq libjq1 less openssl procps tini tmux \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' jq)" ge "$JQ_MIN_VERSION" \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libjq1)" ge "$JQ_MIN_VERSION" \
     && for floor in $APT_SECURITY_FLOORS; do \
@@ -105,20 +105,24 @@ COPY --from=release-key /claude-code-release.gpg /usr/share/keyrings/claude-code
 
 ENV UV_TOOL_DIR=/opt/uv-tools \
     UV_TOOL_BIN_DIR=/usr/local/bin \
-    UV_PYTHON_PREFERENCE=only-system \
+    UV_PYTHON_INSTALL_DIR=/opt/python \
     PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 
+# Both the image's python3 and the Python environments below use the managed runtime pinned
+# in uv's download catalogue. No Python download is needed when the container starts.
+RUN UV_PYTHON_BIN_DIR=/usr/local/bin uv --no-config --no-cache python install --default 3.15.2
+
 # stdio MCP servers, installed now so no session waits on a package download.
-RUN uv tool install "mcp-server-time==${MCP_PY_VERSION}" \
-    && uv tool install "mcp-server-fetch==${MCP_PY_VERSION}" \
-    && uv tool install "mcp-server-git==${MCP_PY_VERSION}" \
+RUN uv tool install --python /usr/local/bin/python3 "mcp-server-time==${MCP_PY_VERSION}" \
+    && uv tool install --python /usr/local/bin/python3 "mcp-server-fetch==${MCP_PY_VERSION}" \
+    && uv tool install --python /usr/local/bin/python3 "mcp-server-git==${MCP_PY_VERSION}" \
     && npm install -g --no-fund --no-audit --ignore-scripts \
        "@modelcontextprotocol/server-sequential-thinking@${MCP_NODE_VERSION}" \
        "@modelcontextprotocol/server-memory@${MCP_NODE_VERSION}" \
     && npm cache clean --force
 
 # Headless Chromium for the sign-in bot (gateway /device page and the Cognito hosted UI).
-RUN uv venv /opt/login-venv \
+RUN uv venv --python /usr/local/bin/python3 /opt/login-venv \
     && uv pip install --python /opt/login-venv/bin/python "playwright==${PLAYWRIGHT_VERSION}" \
     && /opt/login-venv/bin/playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/* \
@@ -188,4 +192,5 @@ ENV HOME=/home/node \
 
 USER 1000:1000
 WORKDIR /home/node/work
+RUN python3 -I -c 'import sys; raise SystemExit(sys.version_info[:2] != (3, 15))'
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/dev-entrypoint"]

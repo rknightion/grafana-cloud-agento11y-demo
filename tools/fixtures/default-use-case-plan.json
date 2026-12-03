@@ -49,6 +49,11 @@
       "git_head": "83e7266f7f618c33a1ef710ddf40e81c735818d3",
       "previous_fixture_sha256": "75df949556619dd26bc1b96d647e0ce96d17511d7f241cf545ba511691f106a4",
       "reason": "Renderer bundle source hash changed; the next normal apply replaces the agent host"
+    },
+    {
+      "git_head": "50af6a3d9d9fcbb2b94c1caf140156bbf333e1fc",
+      "previous_fixture_sha256": "7d35c207da6934e3dd91730f7dc9f8f6acbb795de7b798006e1cacfc39516dd5",
+      "reason": "Provision the agent host renderer with pinned uv-managed Python 3.15 at replacement"
     }
   ],
   "resources": {
@@ -88,7 +93,7 @@
     "aws_iam_role_policy.agents_bedrock[0]": "321ad508694d28aee8c8f8d6a65c529998b88a49e16f4b300c74b7945c54272f",
     "aws_iam_role_policy.firehose_metrics[0]": "25675aa42a075abf77110b6b3b14695f8809096d6f709c33d9e2067c1b2a27ee",
     "aws_iam_role_policy.metric_stream[0]": "4510fd2b9a32df04697357964c02a9f2b888857a1c3128ab44969aacca9d1c5c",
-    "aws_instance.agent_host[0]": "2ed74f4566e3b0ba22a98b9fbfa6b919c7290ff706fe04b31e0c4dc5cbe2ab5a",
+    "aws_instance.agent_host[0]": "678fed6dece18be632ecacb596e494dcb3b8cb6e2983c57fdcaa85cf22cf43b9",
     "aws_kinesis_firehose_delivery_stream.metrics[0]": "ba81200052f909d6fce1f6e30e7f2eee8aa87596531a3f5a8ecb02d1ad3dcbc7",
     "aws_s3_bucket.agent_host_bundle[0]": "d89981cffe02b27bed3a9250ed0be838c0a182d366a2ff6116c6a151b2b758b9",
     "aws_s3_bucket.metric_stream_fallback[0]": "b7c727a7bf11e20a2f0f86d94533e650bec69355bfc2cbd7740f925f4cdd659c",
@@ -100,11 +105,11 @@
     "aws_s3_bucket_server_side_encryption_configuration.agent_host_bundle[0]": "33dd9c6204bbf5a160de86f85731c673bf50b7cf04d99493e29144275405684f",
     "aws_s3_object.agent_host_bundle[\"/opt/agent-host/config/alloy.alloy\"]": "dfb0d47d576645dadd7cb2554a75c718140db55a73ba82822f2c3d8458a06d06",
     "aws_s3_object.agent_host_bundle[\"/opt/agent-host/config/postgres-bootstrap.sh\"]": "7c1203c2d9ae9e616d67d4e191be2c15e32fe19b71c8cd720026fc7443f33cd9",
-    "aws_s3_object.agent_host_bundle[\"/opt/agent-host/render/render.py\"]": "a02728159479dd510296f5c5d09683b9a6f01c40951e708aae06bdf63b05a0ed",
+    "aws_s3_object.agent_host_bundle[\"/opt/agent-host/render/render.py\"]": "8eded0d8d0a78dee7003f75c3712abd3dbcb3a1b1247059c696e7cda982c0b73",
     "aws_s3_object.agent_host_bundle[\"/usr/local/bin/agent-host-login-links\"]": "c7b03e482386bc362ad9818019b312c6938758386eb97a2cec6a8c17848cc418",
     "aws_s3_object.agent_host_bundle[\"/usr/local/sbin/agent-host-firewall\"]": "a3c6988f35827417823134d410276a3ad35adf7b4c82961e5b83d356b27d683e",
     "aws_s3_object.agent_host_bundle[\"/usr/local/sbin/agent-host-install-compose\"]": "ab10636bbf4834699a6d5aa401ddecf620c01675f6bfed0bbf452a14114609a2",
-    "aws_s3_object.agent_host_bundle[\"/usr/local/sbin/agent-host-up\"]": "189e0556f0cb4cb7a556c2c0297b5387fce2b8f75a6316c947dd9a1388362da0",
+    "aws_s3_object.agent_host_bundle[\"/usr/local/sbin/agent-host-up\"]": "b3859c3a6d22a2ac44dc86f5ebdbb7bedfbe038c688172af36f049ba8da25241",
     "aws_secretsmanager_secret.agent_host": "e4b256010effac192b00affc8ac13f6574857ce5036ccd1f5ad086c9b9306d8a",
     "aws_secretsmanager_secret.firehose_metrics[0]": "b9de082895beac35631291b3cb2fdd471b4411c66998704ac1c7fdcf931c0129",
     "aws_secretsmanager_secret_version.agent_host": "3e6a4c4cacd5e958b05f60ef2115761234c3fa604427b7fd3882b0b12f1a2a97",

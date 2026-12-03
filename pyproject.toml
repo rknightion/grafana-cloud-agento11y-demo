@@ -18,14 +18,6 @@ package = false
 extend = ".github/python/ruff.toml"
 extend-include = ["apps/dev-workstation/bin/dev-login"]
 
-[tool.ruff.per-file-target-version]
-# The agent host uses the AL2023 system Python; keep its grammar at Python 3.9.
-"agent-host/render/render.py" = "py39"
-# These scripts run on Bookworm or on a runner's system Python outside uv.
-"apps/dev-workstation/**/*.py" = "py311"
-"apps/dev-workstation/bin/dev-login" = "py311"
-"tools/scrub_check.py" = "py311"
-
 [tool.ruff.format]
 # Keep the existing demo test files byte-for-byte unchanged.
 exclude = [
@@ -40,7 +32,7 @@ exclude = [
 extend-select = ["E731"]
 
 [tool.ruff.lint.per-file-ignores]
-# The bundle installs the renderer as 0755; its source stays 0644 with the original shebang.
+# The bundle installs the renderer as 0755; its source stays 0644.
 "agent-host/render/render.py" = ["EXE001"]
 # Existing demo tests are held unchanged. Do not add new paths to this list.
 "agent-host/render/test_render.py" = ["C408", "EXE001", "I001", "PLW1510", "SIM905"]
