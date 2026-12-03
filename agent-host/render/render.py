@@ -24,6 +24,9 @@ Every service carries an `agent-host.inputs` label hashing the files it mounts, 
 `docker compose up` recreates exactly the services whose config or secrets changed. --check
 renders without chown (local testing).
 """
+
+from __future__ import annotations
+
 import argparse
 import base64
 import hashlib
@@ -33,6 +36,7 @@ import re
 import secrets
 import shutil
 import sys
+from typing import NoReturn, TypedDict
 
 try:
     import yaml
@@ -40,8 +44,10 @@ try:
     def dump(obj):
         return yaml.safe_dump(obj, sort_keys=False, width=120)
 except ImportError:  # JSON is valid YAML for both compose and the gateway
+
     def dump(obj):
         return json.dumps(obj, indent=2) + "\n"
+
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_SRC = os.path.join(os.path.dirname(HERE), "config")
@@ -84,24 +90,57 @@ PERIODS = ("daily", "weekly", "monthly")
 # Traffic mix: relative weight per model family (mostly Haiku, some Sonnet).
 MODEL_FAMILY_WEIGHTS = {"haiku": 75, "sonnet": 20, "opus": 5}
 
-PRIVATE_CIDRS = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "::1/128", "fc00::/7"]
+PRIVATE_CIDRS = [
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "127.0.0.0/8",
+    "::1/128",
+    "fc00::/7",
+]
 
 HOST_KEYS = ["name", "aws_region", "images_registry", "images_name_prefix", "images_tag"]
 CONFIG_KEYS = [
-    "gateway_hostname", "claude_code_version", "agento11y_cli_version", "developers", "teams",
-    "spend_caps", "gateway_models", "team_model_allowlist", "cognito_issuer", "cognito_client_id",
-    "cognito_domain_url", "traffic_enabled", "session_interval_minutes", "content_capture",
-    "grafana_otlp_endpoint", "grafana_otlp_username", "agento11y_endpoint", "agento11y_tenant",
-    "pdc_cluster", "pdc_hosted_grafana_id", "service_names",
+    "gateway_hostname",
+    "claude_code_version",
+    "agento11y_cli_version",
+    "developers",
+    "teams",
+    "spend_caps",
+    "gateway_models",
+    "team_model_allowlist",
+    "cognito_issuer",
+    "cognito_client_id",
+    "cognito_domain_url",
+    "traffic_enabled",
+    "session_interval_minutes",
+    "content_capture",
+    "grafana_otlp_endpoint",
+    "grafana_otlp_username",
+    "agento11y_endpoint",
+    "agento11y_tenant",
+    "pdc_cluster",
+    "pdc_hosted_grafana_id",
+    "service_names",
 ]
 SECRET_KEYS = [
-    "cognito_client_secret", "gateway_jwt_secret", "gateway_admin_write_key", "gateway_admin_read_key",
-    "postgres_password", "postgres_grafana_ro_password", "grafana_otlp_token", "agento11y_client_token",
-    "pdc_token", "tls_ca_pem", "tls_cert_pem", "tls_key_pem", "developer_passwords",
+    "cognito_client_secret",
+    "gateway_jwt_secret",
+    "gateway_admin_write_key",
+    "gateway_admin_read_key",
+    "postgres_password",
+    "postgres_grafana_ro_password",
+    "grafana_otlp_token",
+    "agento11y_client_token",
+    "pdc_token",
+    "tls_ca_pem",
+    "tls_cert_pem",
+    "tls_key_pem",
+    "developer_passwords",
 ]
 
 
-def fail(msg):
+def fail(msg) -> NoReturn:
     sys.exit(f"render: {msg}")
 
 
@@ -127,7 +166,14 @@ def load(vars_path, s):
     missing = [k for k in HOST_KEYS if k not in host] + [k for k in CONFIG_KEYS if k not in config]
     if missing:
         fail(f"missing {', '.join(missing)} (host.json / secret config)")
-    for key in ("developers", "teams", "spend_caps", "gateway_models", "team_model_allowlist", "service_names"):
+    for key in (
+        "developers",
+        "teams",
+        "spend_caps",
+        "gateway_models",
+        "team_model_allowlist",
+        "service_names",
+    ):
         v[key] = as_obj(v[key])
     if not re.fullmatch(r"\d+\.\d+\.\d+", str(v["claude_code_version"])):
         fail(f"claude_code_version must be X.Y.Z, got {v['claude_code_version']!r}")
@@ -222,7 +268,9 @@ def agento11y_env(v, dev=None, token=None):
         "AGENTO11Y_AUTO_UPDATE": "false",
         "AGENTO11Y_TAGS": f"service.namespace={name}",
         "AGENTO11Y_AGENT_NAME": f"claude-code/{name}",
-        "AGENTO11Y_CONTENT_CAPTURE_MODE": "full" if truthy(v["content_capture"]) else "metadata_only",
+        "AGENTO11Y_CONTENT_CAPTURE_MODE": "full"
+        if truthy(v["content_capture"])
+        else "metadata_only",
     }
     if truthy(v["content_capture"]):
         env["AGENTO11Y_REDACT_INPUT_MESSAGES"] = "false"
@@ -230,13 +278,15 @@ def agento11y_env(v, dev=None, token=None):
         env["AGENTO11Y_OTEL_EXPORTER_OTLP_ENDPOINT"] = v["grafana_otlp_endpoint"]
         env["AGENTO11Y_OTEL_AUTH_TOKEN"] = auth
     if dev is not None:
-        env.update({
-            "AGENTO11Y_TAGS": f"service.namespace={name},team={dev['team']}",
-            # No slash: native integrations share one name per agent/demo, and guards scope it.
-            "AGENTO11Y_AGENT_NAME": f"{dev['agent']}-{name}",
-            "AGENTO11Y_USER_ID": dev["email"],
-            "AGENTO11Y_AUTO_CODING_AGENT_TAGS": "false",
-        })
+        env.update(
+            {
+                "AGENTO11Y_TAGS": f"service.namespace={name},team={dev['team']}",
+                # No slash: native integrations share one name per agent/demo, and guards scope it.
+                "AGENTO11Y_AGENT_NAME": f"{dev['agent']}-{name}",
+                "AGENTO11Y_USER_ID": dev["email"],
+                "AGENTO11Y_AUTO_CODING_AGENT_TAGS": "false",
+            }
+        )
     return env
 
 
@@ -262,17 +312,30 @@ def developer_credentials(v, dev):
 def pi_model_config(v, dev):
     """First proven model only; pricing is USD per million tokens (including cache tokens)."""
     allowed = model_keys_for_team(v, dev["team"])
-    haiku = next((model for model in v["gateway_models"] if model["key"] == "haiku" and model["key"] in allowed), None)
+    haiku = next(
+        (
+            model
+            for model in v["gateway_models"]
+            if model["key"] == "haiku" and model["key"] in allowed
+        ),
+        None,
+    )
     if not haiku or haiku.get("source_profile") != "eu.anthropic.claude-haiku-4-5-20251001-v1:0":
-        fail(f"unsupported pi model for team {dev['team']!r}; requires the priced EU Haiku 4.5 profile")
+        fail(
+            f"unsupported pi model for team {dev['team']!r}; requires the priced EU Haiku 4.5 profile"
+        )
     profile = (haiku.get("upstream_profile_arns_by_team") or {}).get(dev["team"])
     if not profile:
         fail(f"no pi application inference profile for team {dev['team']!r}")
     # https://pi.dev/models/amazon-bedrock/eu-anthropic-claude-haiku-4-5-20251001-v1-0
     return {
-        "model": {"id": profile, "name": haiku["id"],
-                  "cost": {"input": 1.1, "output": 5.5, "cacheRead": 0.11, "cacheWrite": 1.375},
-                  "contextWindow": 200000, "maxTokens": 4096},
+        "model": {
+            "id": profile,
+            "name": haiku["id"],
+            "cost": {"input": 1.1, "output": 5.5, "cacheRead": 0.11, "cacheWrite": 1.375},
+            "contextWindow": 200000,
+            "maxTokens": 4096,
+        },
         "region": developer_credentials(v, dev)["region"],
         "provider": "amazon-bedrock",
     }
@@ -288,10 +351,15 @@ def codex_model_config(v):
     return {
         "provider": "amazon-bedrock",
         "region": codex["region"],
-        "model": {"id": codex["model"],
-                  "cost": {"input": 0.22, "output": 1.32, "cacheRead": 0.022, "cacheWrite": 0.275},
-                  "contextWindow": 272000},
-        "otel": {"endpoint": v["grafana_otlp_endpoint"], "username": str(v["grafana_otlp_username"])},
+        "model": {
+            "id": codex["model"],
+            "cost": {"input": 0.22, "output": 1.32, "cacheRead": 0.022, "cacheWrite": 0.275},
+            "contextWindow": 272000,
+        },
+        "otel": {
+            "endpoint": v["grafana_otlp_endpoint"],
+            "username": str(v["grafana_otlp_username"]),
+        },
     }
 
 
@@ -324,14 +392,20 @@ def gateway_config(v):
         "DISABLE_AUTOUPDATER": "1",
     }
     plugin = agento11y_env(v)
-    tail_keys = ("AGENTO11Y_REDACT_INPUT_MESSAGES", "AGENTO11Y_OTEL_EXPORTER_OTLP_ENDPOINT", "AGENTO11Y_OTEL_AUTH_TOKEN")
+    tail_keys = (
+        "AGENTO11Y_REDACT_INPUT_MESSAGES",
+        "AGENTO11Y_OTEL_EXPORTER_OTLP_ENDPOINT",
+        "AGENTO11Y_OTEL_AUTH_TOKEN",
+    )
     env.update({key: value for key, value in plugin.items() if key not in tail_keys})
     if content:
-        env.update({
-            "OTEL_LOG_USER_PROMPTS": "1",
-            "OTEL_LOG_ASSISTANT_RESPONSES": "1",
-            "OTEL_LOG_TOOL_CONTENT": "1",
-        })
+        env.update(
+            {
+                "OTEL_LOG_USER_PROMPTS": "1",
+                "OTEL_LOG_ASSISTANT_RESPONSES": "1",
+                "OTEL_LOG_TOOL_CONTENT": "1",
+            }
+        )
     env.update({key: plugin[key] for key in tail_keys if key in plugin})
 
     all_ids = model_ids(v, [m["key"] for m in v["gateway_models"]])
@@ -345,8 +419,13 @@ def gateway_config(v):
         },
         # Pinned to the release tag of the CLI the containers run (dev-loop adds the same ref).
         "extraKnownMarketplaces": {
-            "agento11y": {"source": {"source": "github", "repo": "grafana/agento11y",
-                                     "ref": f"plugins/agento11y/v{agento11y_version(v)}"}},
+            "agento11y": {
+                "source": {
+                    "source": "github",
+                    "repo": "grafana/agento11y",
+                    "ref": f"plugins/agento11y/v{agento11y_version(v)}",
+                }
+            },
         },
         "enabledPlugins": {"agento11y-claude-code@agento11y": True},
         "env": env,
@@ -389,7 +468,9 @@ def gateway_config(v):
             "password": file_ref("/run/secrets/postgres_password"),
             "max_connections": 10,
         },
-        "upstreams": [{"name": "bedrock", "provider": "bedrock", "region": v["aws_region"], "auth": {}}],
+        "upstreams": [
+            {"name": "bedrock", "provider": "bedrock", "region": v["aws_region"], "auth": {}}
+        ],
         "auto_include_builtin_models": False,
         "models": [
             {
@@ -401,19 +482,25 @@ def gateway_config(v):
         ],
         "managed": {"policies": policies},
         "admin": {
-            "write_keys": [{"id": "spend-caps", "key": file_ref("/run/secrets/gateway_admin_write_key")}],
-            "read_keys": [{"id": "reporting", "key": file_ref("/run/secrets/gateway_admin_read_key")}],
+            "write_keys": [
+                {"id": "spend-caps", "key": file_ref("/run/secrets/gateway_admin_write_key")}
+            ],
+            "read_keys": [
+                {"id": "reporting", "key": file_ref("/run/secrets/gateway_admin_read_key")}
+            ],
             "group_limit_mode": "min",
             "blocked_message": f"{name} demo spend cap reached; see the gateway spend dashboard",
         },
         "telemetry": {
-            "forward_to": [{
-                "url": v["grafana_otlp_endpoint"],
-                "headers": {"Authorization": file_ref("/run/secrets/otlp_authorization")},
-                "metrics": True,
-                "logs": True,
-                "traces": True,
-            }],
+            "forward_to": [
+                {
+                    "url": v["grafana_otlp_endpoint"],
+                    "headers": {"Authorization": file_ref("/run/secrets/otlp_authorization")},
+                    "metrics": True,
+                    "logs": True,
+                    "traces": True,
+                }
+            ],
         },
         "access_control": {"allow_cidrs": PRIVATE_CIDRS},
         # Five developers sign in from five container addresses; retries after a failed bot run
@@ -428,8 +515,14 @@ def gateway_config(v):
 def spend_caps_cents(v):
     """Normalise spend_caps (whole USD per period) into admin API payloads, in cents."""
     caps = v["spend_caps"] or {}
-    subs = {d["name"]: d.get("sub") for d in v["developers"] if d.get("agent", "claude-code") == "claude-code"}
-    non_claude = {d["name"] for d in v["developers"] if d.get("agent", "claude-code") != "claude-code"}
+    subs = {
+        d["name"]: d.get("sub")
+        for d in v["developers"]
+        if d.get("agent", "claude-code") == "claude-code"
+    }
+    non_claude = {
+        d["name"] for d in v["developers"] if d.get("agent", "claude-code") != "claude-code"
+    }
     out = []
 
     def add(scope, periods, label):
@@ -438,7 +531,7 @@ def spend_caps_cents(v):
                 fail(f"spend cap {label} has unknown period {period!r}")
             if usd is None:
                 continue
-            out.append({"scope": scope, "amount": str(int(round(float(usd) * 100))), "period": period})
+            out.append({"scope": scope, "amount": str(round(float(usd) * 100)), "period": period})
 
     add({"type": "organization"}, caps.get("organization"), "organization")
     for group, periods in (caps.get("groups") or {}).items():
@@ -454,6 +547,44 @@ def spend_caps_cents(v):
 
 def dev_slug(dev):
     return dev["name"].replace(".", "-")
+
+
+class _LabelledService(TypedDict):
+    labels: dict[str, str]
+
+
+# Compose accepts a different set of fields for each service. Required labels and optional
+# render inputs are typed here so the hashing step sees their actual shapes, not a value union.
+_ServiceInputs = TypedDict("_ServiceInputs", {"x-inputs": list[str]}, total=False)
+
+
+class _ComposeService(_LabelledService, _ServiceInputs, total=False):
+    image: str
+    user: str
+    entrypoint: list[str]
+    command: list[str]
+    volumes: list[str]
+    networks: list[str] | dict[str, dict[str, str | list[str]]]
+    restart: str
+    environment: dict[str, str]
+    secrets: list[dict[str, str]]
+    healthcheck: dict[str, str | int | list[str]]
+    depends_on: dict[str, dict[str, str]]
+    read_only: bool
+    tmpfs: list[str]
+    sysctls: dict[str, str]
+    ports: list[str]
+    stop_grace_period: str
+    mem_limit: str
+    hostname: str
+    pid: str
+    working_dir: str
+    shm_size: str
+    pids_limit: int
+    security_opt: list[str]
+    cap_drop: list[str]
+    pull_policy: str
+    logging: dict[str, str | dict[str, str]]
 
 
 def compose_project(v, files, host_root="/etc/agent-host"):
@@ -477,12 +608,14 @@ def compose_project(v, files, host_root="/etc/agent-host"):
         return names
 
     hardening = {"security_opt": ["no-new-privileges:true"], "cap_drop": ["ALL"]}
-    label = lambda service_name, role: {"agent-host.service_name": service_name, "agent-host.role": role}  # noqa: E731
+
+    def label(service_name, role):
+        return {"agent-host.service_name": service_name, "agent-host.role": role}
+
     host_label = label(svc["agent_host"], "infra")
     logging = {"driver": "json-file", "options": {"max-size": "20m", "max-file": "5"}}
-    base = {"pull_policy": "missing", "logging": logging}  # never re-pull a tag silently
 
-    services = {
+    services: dict[str, _ComposeService] = {
         "claude-install": {
             "image": gw_image,
             "user": "0:0",
@@ -505,7 +638,9 @@ def compose_project(v, files, host_root="/etc/agent-host"):
             "networks": ["core", "pdc"],
             "healthcheck": {
                 "test": ["CMD-SHELL", "pg_isready -U postgres -d postgres -q"],
-                "interval": "5s", "timeout": "3s", "retries": 30,
+                "interval": "5s",
+                "timeout": "3s",
+                "retries": 30,
             },
             "restart": "unless-stopped",
             "labels": host_label,
@@ -514,7 +649,10 @@ def compose_project(v, files, host_root="/etc/agent-host"):
             "image": IMAGES["postgres"],
             "entrypoint": ["bash", "/bootstrap/postgres-bootstrap.sh", "before-gateway"],
             "volumes": [f"{cfg}/postgres-bootstrap.sh:/bootstrap/postgres-bootstrap.sh:ro"],
-            "secrets": use("postgres", ["superuser_password", "postgres_password", "postgres_grafana_ro_password"]),
+            "secrets": use(
+                "postgres",
+                ["superuser_password", "postgres_password", "postgres_grafana_ro_password"],
+            ),
             "networks": ["core"],
             "depends_on": {"postgres": {"condition": "service_healthy"}},
             "restart": "no",
@@ -537,11 +675,20 @@ def compose_project(v, files, host_root="/etc/agent-host"):
                 f"{cfg}/gateway.yaml:/etc/claude/gateway.yaml:ro",
                 "claude-code:/opt/claude-code:ro",
             ],
-            "secrets": use("gateway", [
-                "cognito_client_secret", "gateway_jwt_secret", "gateway_admin_write_key",
-                "gateway_admin_read_key", "postgres_password", "agento11y_client_token",
-                "otlp_authorization", "tls_cert_pem", "tls_key_pem",
-            ]),
+            "secrets": use(
+                "gateway",
+                [
+                    "cognito_client_secret",
+                    "gateway_jwt_secret",
+                    "gateway_admin_write_key",
+                    "gateway_admin_read_key",
+                    "postgres_password",
+                    "agento11y_client_token",
+                    "otlp_authorization",
+                    "tls_cert_pem",
+                    "tls_key_pem",
+                ],
+            ),
             # The fixed addresses are the only ones agent-host-firewall lets reach IMDS from the
             # core and dev bridges (Bedrock credentials come from the instance role).
             "networks": {
@@ -551,9 +698,22 @@ def compose_project(v, files, host_root="/etc/agent-host"):
             # Loopback only: reach it with an SSM port-forwarding session, never from the VPC.
             "ports": [f"127.0.0.1:{ADMIN_UI_LOCAL_PORT}:{GATEWAY_PORT}"],
             "healthcheck": {
-                "test": ["CMD", "curl", "-fsS", "-o", "/dev/null", "--cacert", "/run/secrets/tls_cert_pem",
-                         "--resolve", f"{host}:{GATEWAY_PORT}:127.0.0.1", f"https://{host}/readyz"],
-                "interval": "10s", "timeout": "5s", "retries": 6, "start_period": "60s",
+                "test": [
+                    "CMD",
+                    "curl",
+                    "-fsS",
+                    "-o",
+                    "/dev/null",
+                    "--cacert",
+                    "/run/secrets/tls_cert_pem",
+                    "--resolve",
+                    f"{host}:{GATEWAY_PORT}:127.0.0.1",
+                    f"https://{host}/readyz",
+                ],
+                "interval": "10s",
+                "timeout": "5s",
+                "retries": 6,
+                "start_period": "60s",
             },
             "depends_on": {
                 "claude-install": {"condition": "service_completed_successfully"},
@@ -582,8 +742,10 @@ def compose_project(v, files, host_root="/etc/agent-host"):
             "entrypoint": ["/bin/sh", "-c"],
             # The token goes in through the environment the agent reads, not argv.
             "command": [
-                'GCLOUD_PDC_SIGNING_TOKEN="$$(cat /run/secrets/pdc_token)"; export GCLOUD_PDC_SIGNING_TOKEN; '
-                'exec /usr/bin/pdc -cluster "$$PDC_CLUSTER" -gcloud-hosted-grafana-id "$$PDC_HOSTED_GRAFANA_ID"'
+                (
+                    'GCLOUD_PDC_SIGNING_TOKEN="$$(cat /run/secrets/pdc_token)"; export GCLOUD_PDC_SIGNING_TOKEN; '
+                    'exec /usr/bin/pdc -cluster "$$PDC_CLUSTER" -gcloud-hosted-grafana-id "$$PDC_HOSTED_GRAFANA_ID"'
+                )
             ],
             "environment": {
                 "PDC_CLUSTER": v["pdc_cluster"],
@@ -600,8 +762,12 @@ def compose_project(v, files, host_root="/etc/agent-host"):
         "alloy": {
             "image": IMAGES["alloy"],
             "hostname": svc["agent_host"],
-            "command": ["run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data",
-                        "--server.http.listen-addr=127.0.0.1:12345"],
+            "command": [
+                "run",
+                "/etc/alloy/config.alloy",
+                "--storage.path=/var/lib/alloy/data",
+                "--server.http.listen-addr=127.0.0.1:12345",
+            ],
             "environment": {
                 "OTLP_ENDPOINT": v["grafana_otlp_endpoint"],
                 "OTLP_USERNAME": str(v["grafana_otlp_username"]),
@@ -647,7 +813,13 @@ def compose_project(v, files, host_root="/etc/agent-host"):
         },
     }
 
-    volumes = {"claude-code": {}, "pgdata": {}, "pdc-home": {}, "alloy-data": {}, "recent-prompts": {}}
+    volumes = {
+        "claude-code": {},
+        "pgdata": {},
+        "pdc-home": {},
+        "alloy-data": {},
+        "recent-prompts": {},
+    }
     plugin_ref = f"grafana/agento11y#plugins/agento11y/v{agento11y_version(v)}"
     # Every developer container needs the full roster to pick its own PII-probe burst
     # deterministically (pii-burst-window, AIO-0001.03): each container only otherwise knows its
@@ -685,16 +857,30 @@ def compose_project(v, files, host_root="/etc/agent-host"):
                 "secrets": [
                     {**entry, "target": "/home/node/.config/agento11y/config.env"}
                     for entry in use(f"dev-{slug}", ["agento11y_config"])
-                ] + [{**entry, "target": "/run/secrets/developer_aws_credentials"}
-                     for entry in use(f"dev-{slug}", ["developer_aws_credentials"])] + ([
-                    {**entry, "target": "/run/pi/config.json"}
-                    for entry in use(f"dev-{slug}", ["pi_config"])
-                ] if agent == "pi" else [
-                    {**entry, "target": "/run/codex/config.json"}
-                    for entry in use(f"dev-{slug}", ["codex_config"])
-                ] + [{**entry, "target": "/run/secrets/codex_otlp_token"}
-                     for entry in use(f"dev-{slug}", ["codex_otlp_token"])]),
-                "volumes": [f"{home_volume}:/home/node", "recent-prompts:/var/lib/agent-host/recent-prompts"],
+                ]
+                + [
+                    {**entry, "target": "/run/secrets/developer_aws_credentials"}
+                    for entry in use(f"dev-{slug}", ["developer_aws_credentials"])
+                ]
+                + (
+                    [
+                        {**entry, "target": "/run/pi/config.json"}
+                        for entry in use(f"dev-{slug}", ["pi_config"])
+                    ]
+                    if agent == "pi"
+                    else [
+                        {**entry, "target": "/run/codex/config.json"}
+                        for entry in use(f"dev-{slug}", ["codex_config"])
+                    ]
+                    + [
+                        {**entry, "target": "/run/secrets/codex_otlp_token"}
+                        for entry in use(f"dev-{slug}", ["codex_otlp_token"])
+                    ]
+                ),
+                "volumes": [
+                    f"{home_volume}:/home/node",
+                    "recent-prompts:/var/lib/agent-host/recent-prompts",
+                ],
                 "networks": ["dev"],
                 "shm_size": "512m",
                 "mem_limit": "2g",
@@ -742,25 +928,35 @@ def compose_project(v, files, host_root="/etc/agent-host"):
             "depends_on": {"gateway": {"condition": "service_healthy"}},
             "restart": "unless-stopped",
             "labels": label(svc["agent_host"], "developer"),
-            "x-inputs": ["config/managed-settings.json", "config/ca.pem", "config/gateway-cert.pem"],
+            "x-inputs": [
+                "config/managed-settings.json",
+                "config/ca.pem",
+                "config/gateway-cert.pem",
+            ],
             **hardening,
         }
         volumes[f"claude-home-{slug}"] = {}
 
     # Label each service with a hash of everything it mounts: a changed file recreates it.
-    by_source = {n: s["file"][len(host_root) + 1:] for n, s in top_secrets.items()}
+    by_source = {n: s["file"][len(host_root) + 1 :] for n, s in top_secrets.items()}
     for spec in services.values():
-        inputs = spec.pop("x-inputs", []) + [by_source[s["source"]] for s in spec.get("secrets", [])]
+        inputs = spec.pop("x-inputs", []) + [
+            by_source[s["source"]] for s in spec.get("secrets", [])
+        ]
         h = hashlib.sha256()
         for path in sorted(inputs):
             h.update(path.encode() + b"\0" + files[path].encode() + b"\0")
         spec["labels"] = {**spec["labels"], "agent-host.inputs": h.hexdigest()[:16]}
-        for key, value in base.items():
-            spec.setdefault(key, value)
+        spec.setdefault("pull_policy", "missing")  # never re-pull a tag silently
+        spec.setdefault("logging", logging)
 
     def network(bridge, **extra):
-        return {"driver": "bridge", "enable_ipv6": False,
-                "driver_opts": {"com.docker.network.bridge.name": bridge}, **extra}
+        return {
+            "driver": "bridge",
+            "enable_ipv6": False,
+            "driver_opts": {"com.docker.network.bridge.name": bridge},
+            **extra,
+        }
 
     return {
         "name": name,
@@ -768,10 +964,32 @@ def compose_project(v, files, host_root="/etc/agent-host"):
         "volumes": volumes,
         "secrets": top_secrets,
         "networks": {
-            "core": network(BRIDGES["core"], name=f"{name}-core", ipam={"config": [
-                {"subnet": CORE_SUBNET, "ip_range": CORE_DYNAMIC_RANGE, "gateway": CORE_BRIDGE_IP}]}),
-            "dev": network(BRIDGES["dev"], name=f"{name}-dev", ipam={"config": [
-                {"subnet": DEV_SUBNET, "ip_range": DEV_DYNAMIC_RANGE, "gateway": DEV_BRIDGE_IP}]}),
+            "core": network(
+                BRIDGES["core"],
+                name=f"{name}-core",
+                ipam={
+                    "config": [
+                        {
+                            "subnet": CORE_SUBNET,
+                            "ip_range": CORE_DYNAMIC_RANGE,
+                            "gateway": CORE_BRIDGE_IP,
+                        }
+                    ]
+                },
+            ),
+            "dev": network(
+                BRIDGES["dev"],
+                name=f"{name}-dev",
+                ipam={
+                    "config": [
+                        {
+                            "subnet": DEV_SUBNET,
+                            "ip_range": DEV_DYNAMIC_RANGE,
+                            "gateway": DEV_BRIDGE_IP,
+                        }
+                    ]
+                },
+            ),
             "pdc": network(BRIDGES["pdc"], name=f"{name}-pdc"),
         },
     }
@@ -783,39 +1001,67 @@ def secret_files(v, s):
     if missing:
         fail(f"agent-host secret is missing {', '.join(missing)}")
 
-    basic = base64.b64encode(f"{v['grafana_otlp_username']}:{s['grafana_otlp_token']}".encode()).decode()
+    basic = base64.b64encode(
+        f"{v['grafana_otlp_username']}:{s['grafana_otlp_token']}".encode()
+    ).decode()
     g = UID["gateway"]
     files = {
-        "gateway": {k: (s[k], g) for k in (
-            "cognito_client_secret", "gateway_jwt_secret", "gateway_admin_write_key",
-            "gateway_admin_read_key", "postgres_password", "agento11y_client_token",
-            "tls_cert_pem", "tls_key_pem")},
-        "postgres": {k: (s[k], UID["root"]) for k in ("postgres_password", "postgres_grafana_ro_password")},
+        "gateway": {
+            k: (s[k], g)
+            for k in (
+                "cognito_client_secret",
+                "gateway_jwt_secret",
+                "gateway_admin_write_key",
+                "gateway_admin_read_key",
+                "postgres_password",
+                "agento11y_client_token",
+                "tls_cert_pem",
+                "tls_key_pem",
+            )
+        },
+        "postgres": {
+            k: (s[k], UID["root"]) for k in ("postgres_password", "postgres_grafana_ro_password")
+        },
         "pdc": {"pdc_token": (s["pdc_token"], UID["pdc"])},
         "root": {"grafana_otlp_token": (s["grafana_otlp_token"], UID["root"])},
-        "developer-admin": {"gateway_admin_write_key": (s["gateway_admin_write_key"], UID["developer"])},
+        "developer-admin": {
+            "gateway_admin_write_key": (s["gateway_admin_write_key"], UID["developer"])
+        },
     }
     files["gateway"]["otlp_authorization"] = (f"Basic {basic}", g)
     passwords = as_obj(s["developer_passwords"])
     for dev in v["developers"]:
         if dev.get("agent", "claude-code") != "claude-code":
             files[f"dev-{dev_slug(dev)}"] = {
-                "agento11y_config": (config_env(v, dev, s["agento11y_client_token"]), UID["developer"]),
+                "agento11y_config": (
+                    config_env(v, dev, s["agento11y_client_token"]),
+                    UID["developer"],
+                ),
             }
             credentials = developer_credentials(v, dev)
             files[f"dev-{dev_slug(dev)}"]["developer_aws_credentials"] = (
-                "[default]\n" + f"aws_access_key_id = {credentials['access_key_id']}\n"
-                + f"aws_secret_access_key = {credentials['secret_access_key']}\n", UID["developer"])
+                "[default]\n"
+                + f"aws_access_key_id = {credentials['access_key_id']}\n"
+                + f"aws_secret_access_key = {credentials['secret_access_key']}\n",
+                UID["developer"],
+            )
             if dev["agent"] == "pi":
                 files[f"dev-{dev_slug(dev)}"]["pi_config"] = (
-                    json.dumps(pi_model_config(v, dev), indent=2) + "\n", UID["developer"])
+                    json.dumps(pi_model_config(v, dev), indent=2) + "\n",
+                    UID["developer"],
+                )
             else:
                 if not s.get("codex_otlp_token"):
                     fail("missing Codex OTLP token")
-                files[f"dev-{dev_slug(dev)}"].update({
-                    "codex_otlp_token": (s["codex_otlp_token"], UID["developer"]),
-                    "codex_config": (json.dumps(codex_model_config(v), indent=2) + "\n", UID["developer"]),
-                })
+                files[f"dev-{dev_slug(dev)}"].update(
+                    {
+                        "codex_otlp_token": (s["codex_otlp_token"], UID["developer"]),
+                        "codex_config": (
+                            json.dumps(codex_model_config(v), indent=2) + "\n",
+                            UID["developer"],
+                        ),
+                    }
+                )
             continue
         pw = passwords.get(dev["name"])
         if not pw:
@@ -840,11 +1086,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--vars", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--secret-stdin", action="store_true", help="read the agent-host secret JSON on stdin")
+    ap.add_argument(
+        "--secret-stdin", action="store_true", help="read the agent-host secret JSON on stdin"
+    )
     ap.add_argument("--secret-file", help="read the agent-host secret JSON from a file (testing)")
-    ap.add_argument("--check", action="store_true", help="no chown (render as an unprivileged user)")
-    ap.add_argument("--host-root", default="/etc/agent-host",
-                    help="host path of --out as the Docker daemon sees it (default /etc/agent-host)")
+    ap.add_argument(
+        "--check", action="store_true", help="no chown (render as an unprivileged user)"
+    )
+    ap.add_argument(
+        "--host-root",
+        default="/etc/agent-host",
+        help="host path of --out as the Docker daemon sees it (default /etc/agent-host)",
+    )
     args = ap.parse_args()
 
     if args.secret_stdin:
@@ -872,12 +1125,16 @@ def main():
 
     config = {
         "gateway.yaml": "# Rendered by agent-host/render/render.py. Secrets are file references.\n"
-                        + dump(gateway_config(v)),
-        "managed-settings.json": json.dumps({
-            "forceLoginMethod": "gateway",
-            "forceLoginGatewayUrl": f"https://{v['gateway_hostname']}",
-            "parentSettingsBehavior": "merge",
-        }, indent=2) + "\n",
+        + dump(gateway_config(v)),
+        "managed-settings.json": json.dumps(
+            {
+                "forceLoginMethod": "gateway",
+                "forceLoginGatewayUrl": f"https://{v['gateway_hostname']}",
+                "parentSettingsBehavior": "merge",
+            },
+            indent=2,
+        )
+        + "\n",
         "ca.pem": s["tls_ca_pem"],
         "gateway-cert.pem": s["tls_cert_pem"],
     }
@@ -886,7 +1143,13 @@ def main():
             config[static] = fh.read()
 
     files = {f"config/{k}": c for k, c in config.items()}
-    files.update({f"secrets/{c}/{f}": val for c, entries in secret_map.items() for f, (val, _) in entries.items()})
+    files.update(
+        {
+            f"secrets/{c}/{f}": val
+            for c, entries in secret_map.items()
+            for f, (val, _) in entries.items()
+        }
+    )
     project = compose_project(v, files, args.host_root)
 
     os.makedirs(sec_root, exist_ok=True)
@@ -905,9 +1168,12 @@ def main():
 
     for fname, content in config.items():
         write(os.path.join(out, "config", fname), content)
-    write(os.path.join(out, "compose.yaml"),
-          "# Rendered by agent-host/render/render.py; edits are overwritten on the next render.\n"
-          + dump(project), 0o644)
+    write(
+        os.path.join(out, "compose.yaml"),
+        "# Rendered by agent-host/render/render.py; edits are overwritten on the next render.\n"
+        + dump(project),
+        0o644,
+    )
     print(f"render: wrote compose project for {len(v['developers'])} developers to {out}")
 
 

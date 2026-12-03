@@ -1,5 +1,5 @@
-#!/usr/bin/env python3
 """Bound an adapter's entire process group, including TERM-resistant descendants."""
+
 import os
 import signal
 import subprocess
@@ -13,7 +13,7 @@ def stop_group(process):
     except ProcessLookupError:
         return
     except PermissionError:
-        if sys.platform == 'darwin' and process.poll() is not None:
+        if sys.platform == "darwin" and process.poll() is not None:
             return
         raise
     deadline = time.monotonic() + 5
@@ -26,7 +26,7 @@ def stop_group(process):
         except PermissionError:
             # Darwin reports EPERM for a group with no signalable members after exit.
             # Do not turn a permission failure for a still-running adapter into success.
-            if sys.platform == 'darwin':
+            if sys.platform == "darwin":
                 try:
                     process.wait(timeout=0.05)
                     return
@@ -68,5 +68,5 @@ def main():
     return code if code >= 0 else 128 - code
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())

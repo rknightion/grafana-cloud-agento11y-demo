@@ -1,10 +1,10 @@
-#!/usr/bin/env python3
 """Fail if any tracked or staged file matches a private denylist.
 
 The denylist lives outside version control: `.scrub-denylist` locally (gitignored) or the
 SCRUB_DENYLIST environment variable in CI (newline-separated regexes). Without either, the check
 is skipped with a warning so forks can still run the rest of the gate.
 """
+
 import os
 import re
 import subprocess
@@ -14,7 +14,8 @@ import sys
 def patterns():
     raw = os.environ.get("SCRUB_DENYLIST")
     if raw is None and os.path.exists(".scrub-denylist"):
-        raw = open(".scrub-denylist", encoding="utf-8").read()
+        with open(".scrub-denylist", encoding="utf-8") as denylist:
+            raw = denylist.read()
     if not raw:
         return None
     lines = [l.strip() for l in raw.splitlines()]
@@ -24,7 +25,9 @@ def patterns():
 def files(argv):
     if argv:
         return argv
-    out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"], capture_output=True, check=True)
+    out = subprocess.run(
+        ["git", "ls-files", "-co", "--exclude-standard", "-z"], capture_output=True, check=True
+    )
     return [os.fsdecode(f) for f in out.stdout.split(b"\0") if f]
 
 
@@ -42,7 +45,8 @@ def main(argv):
                 print(f"{path}: path matches a denylisted pattern")
                 bad += 1
         try:
-            text = open(path, encoding="utf-8").read()
+            with open(path, encoding="utf-8") as source:
+                text = source.read()
         except (UnicodeDecodeError, OSError):
             continue
         for n, line in enumerate(text.splitlines(), 1):
@@ -51,7 +55,10 @@ def main(argv):
                     print(f"{path}:{n}: denylisted term")
                     bad += 1
     if bad:
-        print(f"scrub-check: {bad} hit(s); remove lab or customer identifiers before committing", file=sys.stderr)
+        print(
+            f"scrub-check: {bad} hit(s); remove lab or customer identifiers before committing",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

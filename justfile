@@ -7,8 +7,9 @@ images := "agents:apps:apps/agents/Dockerfile site:apps:apps/site/Dockerfile sit
 default:
     @just --list
 
-# Install hooks, Node dependencies and Terraform providers
+# Install Python and Node dependencies, hooks and infrastructure tooling
 setup:
+    uv sync --locked
     pre-commit install --hook-type pre-commit --hook-type commit-msg
     just _setup-dependencies
 
@@ -19,23 +20,26 @@ _setup-dependencies:
     helm dependency build charts/touchline
     helm dependency build charts/regulatory
 
-# Format Terraform, JSON and Node sources
+# Format Python, Terraform and Node sources
 [group('check')]
 fmt:
+    uv run --locked ruff format .
     tofu fmt -recursive terraform examples
     for app in agents site mcp-tools regulatory; do (cd apps/$app && npx --no-install prettier --write . 2>/dev/null || true); done
 
 # Fail if anything is unformatted
 [group('check')]
 fmt-check:
+    uv run --locked ruff format --check .
     tofu fmt -recursive -check terraform examples
 
-# Lint Terraform, the Helm chart, rendered manifests and shell
+# Lint Python, Terraform, Helm, rendered manifests and shell
 [group('check')]
 lint:
+    uv run --locked ruff check .
     tofu -chdir=terraform validate
     tofu -chdir=terraform test
-    python3 tools/check_use_case_plan.py
+    uv run --locked python tools/check_use_case_plan.py
     tflint --chdir=terraform
     helm lint charts/touchline -f charts/touchline/ci/test-values.yaml
     helm template touchline charts/touchline -f charts/touchline/ci/test-values.yaml | kubeconform -strict -summary -
@@ -45,20 +49,25 @@ lint:
     helm template dossier charts/regulatory -f charts/regulatory/ci/test-values.yaml | kubeconform -strict -summary -
     ! helm template dossier charts/regulatory -f charts/regulatory/ci/test-values.yaml | grep -nE 'command: \["(npm|npx)"'
     git ls-files -co --exclude-standard -z '*.sh' | xargs -0 -r shellcheck
-    python3 tools/scrub_check.py
+    uv run --locked python tools/scrub_check.py
 
-# Run the Node test suites
+# Check Python types, including the extensionless workstation login command
+[group('check')]
+typecheck:
+    uv run --locked ty check . apps/dev-workstation/bin/dev-login
+
+# Run the Node and Python test suites and check extensionless shell scripts
 [group('check')]
 test:
     for app in agents site mcp-tools regulatory; do (cd apps/$app && npm test); done
-    python3 -m unittest discover -s agent-host/render -p 'test_*.py'
-    python3 -m unittest discover -s apps/dev-workstation/tests -p '*_test.py'
-    python3 -m unittest discover -s apps/dev-workstation/agents/pi -p 'test_*.py'
+    uv run --locked python -m unittest discover -s agent-host/render -p 'test_*.py'
+    uv run --locked python -m unittest discover -s apps/dev-workstation/tests -p '*_test.py'
+    uv run --locked python -m unittest discover -s apps/dev-workstation/agents/pi -p 'test_*.py'
     shellcheck apps/dev-workstation/bin/dev-session apps/dev-workstation/bin/dev-loop apps/dev-workstation/bin/dev-reseed apps/dev-workstation/bin/pii-burst-window apps/dev-workstation/lib/*.sh apps/dev-workstation/agents/claude-code/*
 
 # The pre-commit gate: formatting, lint and tests
 [group('check')]
-check: fmt-check lint test
+check: fmt-check lint typecheck test
 
 # Grow a corpus (kind: reader-persona|reader-intent|dev-team|dev-scenario) into a review file (docs/traffic-corpus.md)
 [group('dev')]
