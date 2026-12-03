@@ -77,7 +77,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+    uses: rknightion/.github/.github/workflows/zizmor.yml@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
     with:
       enforce: true
 
@@ -87,7 +87,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
 
   ci-success:
     name: ci-success
