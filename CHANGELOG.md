@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/rknightion/grafana-cloud-agento11y-demo/compare/v0.6.1...v0.6.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* remediate dependencies blocked by image scans ([#410](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/410)) ([15cc008](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/15cc0083a811d2b276bba5d6877bffd763395ac3))
+
 ## [0.6.1](https://github.com/rknightion/grafana-cloud-agento11y-demo/compare/v0.6.0...v0.6.1) (2026-12-04)
 
 
