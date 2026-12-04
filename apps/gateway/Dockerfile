@@ -23,8 +23,11 @@ FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad
 # Install current security fixes for base packages as well as the runtime dependencies.
 # Minimum Bookworm jq security update; changing it invalidates cached vulnerable apt layers.
 ARG JQ_MIN_VERSION=1.6-2.1+deb12u3
-# Bookworm security floors for packages pulled in as dependencies (checked only when installed).
-ARG APT_SECURITY_FLOORS="libexpat1:2.5.0-1+deb12u5 libbrotli1:1.0.9-2+deb12u1"
+# Bookworm security floors for base and dependency packages (checked only when installed).
+ARG APT_SECURITY_FLOORS="libexpat1:2.5.0-1+deb12u5 libbrotli1:1.0.9-2+deb12u1 \
+    libpam-modules:1.5.2-6+deb12u3 libpam-modules-bin:1.5.2-6+deb12u3 \
+    libpam-runtime:1.5.2-6+deb12u3 libpam0g:1.5.2-6+deb12u3 \
+    libzstd1:1.5.4+dfsg2-5+deb12u1 zlib1g:1:1.2.13.dfsg-1+deb12u1"
 # hadolint ignore=DL3005,DL3008
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \

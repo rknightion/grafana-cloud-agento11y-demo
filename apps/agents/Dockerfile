@@ -18,6 +18,9 @@ RUN cd agents \
  && npm cache clean --force
 
 FROM node:26-alpine
+# Take Alpine security fixes before they reach the Node base image.
+RUN apk add --no-cache 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0'
 ENV NODE_ENV=production PORT=8080
 WORKDIR /app/agents
 COPY --from=deps /app/mcp-tools /app/mcp-tools
