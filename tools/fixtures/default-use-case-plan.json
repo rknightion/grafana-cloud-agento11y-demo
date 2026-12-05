@@ -54,6 +54,11 @@
       "git_head": "50af6a3d9d9fcbb2b94c1caf140156bbf333e1fc",
       "previous_fixture_sha256": "7d35c207da6934e3dd91730f7dc9f8f6acbb795de7b798006e1cacfc39516dd5",
       "reason": "Provision the agent host renderer with pinned uv-managed Python 3.15 at replacement"
+    },
+    {
+      "git_head": "1ea0a73ae288563e71d88c7eea1c2d86d8abb000",
+      "previous_fixture_sha256": "de60c45c1d458d3603c7d39ec9a6c8101afd9a09b1495c0b8eb0779d6ab73224",
+      "reason": "redis image tag bump 8.12.0 to 8.12.1 changes the touchline chart values and so the helm release chart digest"
     }
   ],
   "resources": {
@@ -174,7 +179,7 @@
     "grafana_rule_group.recording": "d704351ec2de81e13ca64ac98442fbef0dc40058b52544d196f3912515c49bef",
     "grafana_service_account.experiments[0]": "8ca563f053c76ceeff7afcd1eb2af24ce9ab09fcc4e9478b83c929969d14045d",
     "grafana_service_account_token.experiments[0]": "ef5216343238ff0571c35587961fe7d49993e41bb8d10195b6e00ca4b7c44e3c",
-    "helm_release.this[0]": "4041024b6b39cd43c50572dda4ece8f45ab55f66f3069035a3758b406e4ee893",
+    "helm_release.this[0]": "b8ea5a879d41a82cd741a813649fd1ddfbac7b8532e4bd4e44a1720825ca82a6",
     "kubernetes_namespace_v1.this[0]": "bb49bef8d8f0a06cf7d6c89b6cf5bbe2b22a65f9a9323f606d4eb79de2785822",
     "kubernetes_secret_v1.agento11y[0]": "40be4d5437e7426d7e44af1b8036d3a21d5d2299c8beed09c0e22e8ce1def87a",
     "kubernetes_secret_v1.experiments[0]": "b45f536f3403b52473f74aa6d55b103b634c02b68b1e1eb9273ec7b671209ed7",
