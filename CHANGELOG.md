@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.3](https://github.com/rknightion/grafana-cloud-agento11y-demo/compare/v0.6.2...v0.6.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-js-v3 monorepo ([#420](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/420)) ([1ea0a73](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/1ea0a73ae288563e71d88c7eea1c2d86d8abb000))
+* **deps:** update dependency @smithy/signature-v4 to v5.7.6 ([#419](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/419)) ([d5c4b5d](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/d5c4b5dce2dd8e958fec64648d33ac0940f22663))
+
+
+### Build & CI
+
+* drop ready_for_review workflow trigger ([#412](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/412)) ([e5efcb3](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/e5efcb316f75f1edb388203ddf8415ad807d4fcf))
+
 ## [0.6.2](https://github.com/rknightion/grafana-cloud-agento11y-demo/compare/v0.6.1...v0.6.2) (2026-12-04)
 
 
