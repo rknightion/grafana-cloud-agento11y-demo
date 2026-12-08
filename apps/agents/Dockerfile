@@ -12,8 +12,8 @@ WORKDIR /app
 COPY mcp-tools/package.json mcp-tools/
 COPY mcp-tools/src mcp-tools/src
 COPY agents/package.json agents/package-lock.json agents/.npmrc agents/
-RUN cd agents \
- && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+WORKDIR /app/agents
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete \
  && npm cache clean --force
 
@@ -40,6 +40,6 @@ RUN mkdir -p /var/lib/loadgen && chown node:node /var/lib/loadgen
 # ship in the image.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
-USER node
+USER 1000:1000
 EXPOSE 8080
 CMD ["node", "--experimental-loader=@opentelemetry/instrumentation/hook.mjs", "--import", "./src/instrumentation.mjs", "src/server.mjs"]

@@ -35,8 +35,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: agents, context: apps, dockerfile: agents/Dockerfile, trivy-ignore-file: apps/agents/.trivyignore.yaml }
-          - { name: regulatory, context: apps, dockerfile: regulatory/Dockerfile, trivy-ignore-file: apps/regulatory/.trivyignore.yaml }
+          - { name: agents, context: apps, dockerfile: agents/Dockerfile }
+          - { name: regulatory, context: apps, dockerfile: regulatory/Dockerfile }
           - { name: site, context: apps, dockerfile: site/Dockerfile }
           - { name: site-browser, context: apps, dockerfile: site/Dockerfile.browser }
           - { name: mcp-tools, context: apps, dockerfile: mcp-tools/Dockerfile }
@@ -61,5 +61,4 @@ jobs:
       # fix still fails the gate. Most of the unfixed ones are Debian bookworm OS packages in
       # site-browser (Playwright's), gateway (plain debian:bookworm-slim) and dev-workstation (apt).
       trivy-ignore-unfixed: true
-      trivy-ignore-file: ${{ matrix.trivy-ignore-file || '' }}
       provenance: false

@@ -27,5 +27,5 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
 COPY site/src/browser.mjs site/src/config.mjs ./site/src/
 COPY corpus ./corpus
 COPY mcp-tools/src/data/fixtures.json ./mcp-tools/src/data/fixtures.json
-USER node
+USER 1000:1000
 CMD ["node", "site/src/browser.mjs"]

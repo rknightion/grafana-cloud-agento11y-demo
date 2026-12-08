@@ -106,9 +106,10 @@ instance.
 
 ## Task interface
 
-`just check` is the gate (fmt-check, `tofu validate`, tflint, helm lint and kubeconform, shellcheck,
-scrub, Node tests), including offline use-case plans and the default compatibility fixture.
-The mock-provider checks use OpenTofu 1.13.1 or newer. `just ci` adds image builds and needs Docker. `tofu -chdir=terraform validate`
+`just check` is the gate (fmt-check, `actionlint`, `tofu validate` on `terraform` and `examples/*`,
+tflint, `hadolint`, helm lint and kubeconform, `shellcheck`, scrub, Node tests and Python tests),
+including offline use-case plans and the default compatibility fixture. The mock-provider checks use
+OpenTofu 1.13.1 or newer. `just ci` adds image builds and needs Docker. `tofu -chdir=terraform validate`
 needs `tofu -chdir=terraform init -backend=false` after a provider lock bump.
 
 Install `uv` before `just setup`. Project Python checks and tests use the locked Python 3.15
@@ -174,9 +175,6 @@ images carry the former repository name as prefix (see CHANGELOG.md) and must st
 - Parallel creation of Agent Observability rules returned partial HTTP 500s during live rollout.
   Read back actual rules before retrying, then apply missing rules with `-parallelism=1`; never
   assume a failed batch created nothing. Permission-check timeouts can also surface as HTTP 403.
-- The agents image has a maintainer-approved exception for CVE-2026-93687 in its installed
-  `braces` package, expiring 2026-11-15. Its YAML is scoped only to that image and package path;
-  remove it when an upstream fix is adopted, and never extend it without a new decision.
 - New non-Claude home volumes need the `.local` parent and state directories owned by uid1000.
   Creating only `.local/bin` leaves its parent root-owned and causes a restart loop. The v0.5.0
   rollout corrected the two fresh volume parents in place; the image now creates them explicitly.
@@ -206,9 +204,6 @@ images carry the former repository name as prefix (see CHANGELOG.md) and must st
   Metadata mode still emits in-app grounding and reading-grade metrics.
 - Regulatory source-note injection markers, preflight experiment cases and guard IDs are separate
   from Touchline. New rules need serial apply and readback; local stub proof is not live scoring.
-- The regulatory image has a separately maintainer-approved CVE-2026-93687 exception dated
-  2026-10-21, scoped only to its installed braces package path and expiring 2026-11-15. Keep it
-  separate from the agents exception, remove it when fixed, and never renew without a new decision.
 
 - Regulatory source-note remote detection starts as warn at priority 10 with short_circuit=false;
   the app still rejects known markers before model input. Guard-policy experiments require a
