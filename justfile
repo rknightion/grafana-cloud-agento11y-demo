@@ -16,7 +16,7 @@ setup:
 _setup-dependencies:
     for app in agents site mcp-tools regulatory; do (cd apps/$app && npm ci); done
     npm ci --prefix apps/dev-workstation/agents/pi --ignore-scripts
-    tofu -chdir=terraform init -backend=false -input=false
+    for dir in terraform examples/*; do tofu -chdir="$dir" init -backend=false -input=false; done
     helm dependency build charts/touchline
     helm dependency build charts/regulatory
 
@@ -33,14 +33,16 @@ fmt-check:
     uv run --locked ruff format --check .
     tofu fmt -recursive -check terraform examples
 
-# Lint Python, Terraform, Helm, rendered manifests and shell
+# Lint Python, workflows, Terraform, Dockerfiles, Helm, rendered manifests and shell
 [group('check')]
 lint:
     uv run --locked ruff check .
-    tofu -chdir=terraform validate
+    actionlint -color
+    for dir in terraform examples/*; do tofu -chdir="$dir" validate; done
     tofu -chdir=terraform test
     uv run --locked python tools/check_use_case_plan.py
     tflint --chdir=terraform
+    git ls-files -co --exclude-standard -z '*Dockerfile' '*Dockerfile.*' ':!*.dockerignore' | xargs -0 -r hadolint
     helm lint charts/touchline -f charts/touchline/ci/test-values.yaml
     helm template touchline charts/touchline -f charts/touchline/ci/test-values.yaml | kubeconform -strict -summary -
     # The images drop the npm CLI (docs/security.md), so no container may exec npm or npx.
@@ -48,7 +50,7 @@ lint:
     helm lint charts/regulatory -f charts/regulatory/ci/test-values.yaml
     helm template dossier charts/regulatory -f charts/regulatory/ci/test-values.yaml | kubeconform -strict -summary -
     ! helm template dossier charts/regulatory -f charts/regulatory/ci/test-values.yaml | grep -nE 'command: \["(npm|npx)"'
-    git ls-files -co --exclude-standard -z '*.sh' | xargs -0 -r shellcheck
+    git ls-files -co --exclude-standard -z | uv run --locked python -c 'import pathlib, re, subprocess, sys; shebang = re.compile(rb"^#!.*(?:/|env\s+)(?:ba|da|k|z)?sh(?:\s|$)"); files = [p.decode() for p in sys.stdin.buffer.read().split(b"\0") if p]; sel = []; [sel.append(p) for p in files if p.endswith(".sh") or (pathlib.Path(p).is_file() and shebang.match(pathlib.Path(p).read_bytes().splitlines()[0] if pathlib.Path(p).stat().st_size else b""))]; sys.exit(subprocess.run(["shellcheck", *sel]).returncode if sel else 0)'
     uv run --locked python tools/scrub_check.py
 
 # Check Python types, including the extensionless workstation login command
@@ -56,14 +58,13 @@ lint:
 typecheck:
     uv run --locked ty check . apps/dev-workstation/bin/dev-login
 
-# Run the Node and Python test suites and check extensionless shell scripts
+# Run the Node and Python test suites
 [group('check')]
 test:
     for app in agents site mcp-tools regulatory; do (cd apps/$app && npm test); done
     uv run --locked python -m unittest discover -s agent-host/render -p 'test_*.py'
     uv run --locked python -m unittest discover -s apps/dev-workstation/tests -p '*_test.py'
     uv run --locked python -m unittest discover -s apps/dev-workstation/agents/pi -p 'test_*.py'
-    shellcheck apps/dev-workstation/bin/dev-session apps/dev-workstation/bin/dev-loop apps/dev-workstation/bin/dev-reseed apps/dev-workstation/bin/pii-burst-window apps/dev-workstation/lib/*.sh apps/dev-workstation/agents/claude-code/*
 
 # The pre-commit gate: formatting, lint and tests
 [group('check')]

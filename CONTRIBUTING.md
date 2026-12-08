@@ -16,10 +16,11 @@ Helm chart (`charts/touchline/`), the app images (`apps/`) and an EC2 agent host
 
 - `just setup` installs the pre-commit hooks, the Node dependencies of the four apps, the OpenTofu
   providers (OpenTofu 1.13.1 or newer) and the chart dependencies. You also need Node 26, Helm,
-  tflint, kubeconform, shellcheck and Python 3.
-- `just check` is the gate: Terraform format and validate, the offline use-case plans, tflint, helm
-  lint and kubeconform, shellcheck, the Node suites and the Python tests. Pull request CI runs the
-  same gate. `just ci` adds the image builds and needs Docker.
+  actionlint, hadolint, tflint, kubeconform, shellcheck and Python 3.
+- `just check` is the gate: Terraform format and validate (module and examples), the offline
+  use-case plans, actionlint, hadolint, tflint, helm lint and kubeconform, shellcheck, the Node
+  suites and the Python tests. Pull request CI runs the same gate. `just ci` adds the image builds
+  and needs Docker.
 - `just check` includes a scrub of the tree against a private denylist that only the maintainer
   holds. Without it the scrub skips with a warning, and a pull request from a fork skips the CI
   scrub job the same way; a maintainer runs it.

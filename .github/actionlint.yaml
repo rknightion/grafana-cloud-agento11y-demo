@@ -1,0 +1,6 @@
+# actionlint 1.7.12 does not know the GitHub-hosted ubuntu-26.04 labels yet (upstream rhysd/actionlint#682).
+# Declaring them as runner labels lets local and CI lint accept them; remove once actionlint ships them.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm

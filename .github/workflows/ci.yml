@@ -35,17 +35,37 @@ jobs:
           tofu_wrapper: false
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
-      - name: Install kubeconform and shellcheck
+      - name: Install kubeconform, shellcheck, actionlint and hadolint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          HADOLINT_VERSION: "2.16.1"
+          HADOLINT_SHA256: "a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244"
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
           go install github.com/yannh/kubeconform/cmd/kubeconform@v0.7.0
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          curl --proto '=https' --proto-redir '=https' --retry 5 --retry-all-errors --retry-delay 2 \
+            --fail --show-error --silent --location \
+            --output "$scratch/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$scratch/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "$scratch/actionlint.tar.gz" -C "$scratch" actionlint
+          sudo install -m 0755 "$scratch/actionlint" /usr/local/bin/actionlint
+          curl --proto '=https' --proto-redir '=https' --retry 5 --retry-all-errors --retry-delay 2 \
+            --fail --show-error --silent --location \
+            --output "$scratch/hadolint" \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          printf '%s  %s\n' "$HADOLINT_SHA256" "$scratch/hadolint" | sha256sum --check --strict
+          sudo install -m 0755 "$scratch/hadolint" /usr/local/bin/hadolint
       - name: Install dependencies
         run: |
           uv sync --locked
           for app in agents site mcp-tools regulatory; do (cd apps/$app && npm ci); done
           npm ci --prefix apps/dev-workstation/agents/pi --ignore-scripts
-          tofu -chdir=terraform init -backend=false -input=false
+          for dir in terraform examples/*; do tofu -chdir="$dir" init -backend=false -input=false; done
       - name: just check
         run: just check
 
@@ -80,6 +100,11 @@ jobs:
           SCRUB_DENYLIST: ${{ secrets.SCRUB_DENYLIST }}
         run: uv --no-config run --no-project --isolated --offline --managed-python --python 3.15.2 python -I ../trusted/tools/scrub_check.py
 
+  actionlint:
+    permissions:
+      contents: read
+    uses: rknightion/.github/.github/workflows/actionlint.yml@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
+
   # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
   zizmor:
     permissions:
@@ -103,7 +128,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     if: always()
-    needs: [check, scrub, zizmor, privacy-sweep]
+    needs: [check, scrub, actionlint, zizmor, privacy-sweep]
     # contents/pull-requests read: the folded backlog freeze step below lists the pull request's files.
     permissions:
       contents: read
@@ -123,11 +148,12 @@ jobs:
           EVENT: ${{ github.event_name }}
           CHECK: ${{ needs.check.result }}
           SCRUB: ${{ needs.scrub.result }}
+          ACTIONLINT: ${{ needs.actionlint.result }}
           ZIZMOR: ${{ needs.zizmor.result }}
           PRIVACY_SWEEP: ${{ needs.privacy-sweep.result }}
         run: |
-          if [[ "$CHECK" != "success" || "$SCRUB" != "success" || "$ZIZMOR" != "success" ]]; then
-            echo "check: ${CHECK}, scrub: ${SCRUB}, zizmor: ${ZIZMOR}; all must pass"
+          if [[ "$CHECK" != "success" || "$SCRUB" != "success" || "$ACTIONLINT" != "success" || "$ZIZMOR" != "success" ]]; then
+            echo "check: ${CHECK}, scrub: ${SCRUB}, actionlint: ${ACTIONLINT}, zizmor: ${ZIZMOR}; all must pass"
             exit 1
           fi
           if [[ "$EVENT" == "pull_request" ]]; then

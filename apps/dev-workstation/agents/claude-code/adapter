@@ -17,7 +17,8 @@ case "${1:-}" in
     [[ -e "$AGENT_STATE_DIR/relogin-needed" ]] && force=(--force)
     dev-login "${force[@]}" || exit 1
     rm -f "$AGENT_STATE_DIR/relogin-needed"
-    if ! claude plugin list 2>/dev/null | grep -q 'agento11y-claude-code'; then
+    plugins="$(claude plugin list 2>/dev/null || true)"
+    if ! grep -q 'agento11y-claude-code' <<<"$plugins"; then
       claude plugin marketplace add "${AGENTO11Y_MARKETPLACE:?}" >&2 || true
       claude plugin install agento11y-claude-code@agento11y --scope user >&2 || exit 1
     fi
@@ -60,8 +61,8 @@ rc=$?
 set -e
 # Error text alone requests reauthentication; an ordinary answer mentioning 401 does not.
 error_text="$(jq -r 'select(.is_error == true) | .result // empty' <<<"$result" 2>/dev/null || true)"
-if printf '%s\n' "$error_text" | cat "$stderr_file" - \
-    | grep -qiE 'gateway sign-in|not logged in|run /login|\b401\b|unauthori[sz]ed|session (has )?expired'; then
+auth_re='gateway sign-in|not logged in|run /login|\b401\b|unauthori[sz]ed|session (has )?expired'
+if grep -qiE "$auth_re" "$stderr_file" || grep -qiE "$auth_re" <<<"$error_text"; then
   touch "$AGENT_STATE_DIR/relogin-needed"
 fi
 # Claude restores session costs on resume, so its reported total replaces the running total.

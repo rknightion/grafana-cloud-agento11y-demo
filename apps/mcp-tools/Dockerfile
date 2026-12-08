@@ -23,5 +23,5 @@ COPY mcp-tools/src ./src
 # ship in the image.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
-USER node
+USER 1000:1000
 ENTRYPOINT ["node", "src/server.mjs"]
