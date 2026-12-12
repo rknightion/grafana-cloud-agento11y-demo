@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.6.3](https://github.com/rknightion/grafana-cloud-agento11y-demo/compare/v0.6.2...v0.6.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-js-v3 monorepo ([#420](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/420)) ([1ea0a73](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/1ea0a73ae288563e71d88c7eea1c2d86d8abb000))
+* **deps:** update aws-sdk-js-v3 monorepo ([#452](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/452)) ([da601e8](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/da601e819496281150b7b514e51d1b0e38d8ecb8))
+* **deps:** update dependency @aws-sdk/client-bedrock-runtime to v3.1186.0 ([#439](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/439)) ([85721d4](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/85721d4400d928b5fb62112b4d60f1c2905dc9ca))
+* **deps:** update dependency @aws-sdk/client-bedrock-runtime to v3.1187.0 ([#448](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/448)) ([a2c924e](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/a2c924e32fd2dbea2bc1ce05e5b0fb5a3ec71e55))
+* **deps:** update dependency @aws-sdk/client-bedrock-runtime to v3.1189.0 ([#470](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/470)) ([548d510](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/548d5104e89410922a47716737dddf7cc2bad674))
+* **deps:** update dependency @earendil-works/pi-coding-agent to v1.10.0 ([#477](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/477)) ([0331790](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/033179088d31a0104fd80a227eb9d133726edc06))
+* **deps:** update dependency @earendil-works/pi-coding-agent to v1.9.0 ([#456](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/456)) ([e34542b](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/e34542bcacc84babc020a3a1b8b5f6758faf5c0e))
+* **deps:** update dependency @earendil-works/pi-coding-agent to v1.9.1 ([#472](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/472)) ([cb4e3c0](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/cb4e3c00d9c96719e6a242602aa5208936f9e3ca))
+* **deps:** update dependency @mariozechner/pi-ai to v1.10.0 ([#478](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/478)) ([c4f221b](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/c4f221b1549d099f94b1f8580baeca419449be80))
+* **deps:** update dependency @mariozechner/pi-ai to v1.9.0 ([#457](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/457)) ([1c65928](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/1c65928c1a999c63fa3a67bcbe3a05602d3bedc3))
+* **deps:** update dependency @mariozechner/pi-ai to v1.9.1 ([#473](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/473)) ([b57fde0](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/b57fde021ee339cd967634cb14d887848c0757d1))
+* **deps:** update dependency @mariozechner/pi-coding-agent to v1.10.0 ([#479](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/479)) ([5d254e4](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/5d254e4f9c770434bd73565603e44df29ad0c0d1))
+* **deps:** update dependency @mariozechner/pi-coding-agent to v1.9.0 ([#458](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/458)) ([021a0bd](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/021a0bddeb84f6a6996e1dcdb2825db5a7cb7355))
+* **deps:** update dependency @mariozechner/pi-coding-agent to v1.9.1 ([#474](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/474)) ([909eebf](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/909eebf6cacd20381c7cb4cc42b6082ef9a4c4ae))
+* **deps:** update dependency @smithy/signature-v4 to v5.7.6 ([#419](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/419)) ([d5c4b5d](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/d5c4b5dce2dd8e958fec64648d33ac0940f22663))
+* **deps:** update dependency playwright to v1.66.0 ([#471](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/471)) ([d467519](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/d46751925f80b280c020532a0328aa4f43b7a06f))
+
+
+### Build & CI
+
+* drop ready_for_review workflow trigger ([#412](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/412)) ([e5efcb3](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/e5efcb316f75f1edb388203ddf8415ad807d4fcf))
+* wire actionlint, lint extensionless bash scripts, add hadolint/tofu validate and remove expired trivyignore files ([#447](https://github.com/rknightion/grafana-cloud-agento11y-demo/issues/447)) ([cda42b1](https://github.com/rknightion/grafana-cloud-agento11y-demo/commit/cda42b19032869aaf17cc1154fe3ab4b38aa7e10))
+
 ## [0.6.2](https://github.com/rknightion/grafana-cloud-agento11y-demo/compare/v0.6.1...v0.6.2) (2026-12-04)
 
 
