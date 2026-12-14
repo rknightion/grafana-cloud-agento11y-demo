@@ -15,7 +15,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@aws-crypto/sha256-js": "5.2.0",
+    "@aws-crypto/sha256-js": "6.0.0",
     "@aws-sdk/client-bedrock-runtime": "3.1189.0",
     "@aws-sdk/credential-provider-node": "3.972.102",
     "@grafana/agento11y": "0.17.0",
