@@ -64,6 +64,11 @@
       "git_head": "a2c924e32fd2dbea2bc1ce05e5b0fb5a3ec71e55",
       "previous_fixture_sha256": "7215ed6b1bf5ffd4dae27e2cc7b258913949e81b512879853d0e61429b802c1b",
       "reason": "redis image tag bump 8.12.1 to 8.12.2 changes the touchline chart values and so the helm release chart digest"
+    },
+    {
+      "git_head": "69a91ddc4e622a116b0d76225c3b79c5715f0540",
+      "previous_fixture_sha256": "8e2869b2a06d740c2a6f6b28a33eccd046ff6098d86f205980e72a39bd9f4daf",
+      "reason": "grafana provider v5"
     }
   ],
   "resources": {
@@ -179,7 +184,7 @@
     "grafana_contact_point.null[0]": "ebe99bc7a0c329add37d8396d56b2b05bdc8b1713654ab1468f96003c9682aaf",
     "grafana_data_source.spend": "e76eef4c8fa5df7bc8b786f0bdf1632aaab0c16cbbac8b4595bcd45fa043c126",
     "grafana_folder.this": "d150aa453eeda544c26751bea7433f4a00242258a5a2399b1db7b8e9efb1942c",
-    "grafana_frontend_o11y_app.site[0]": "b58bfdd22804b4d9e4d325d308bbe61be007c994beb1b52185d6c2c2df959fa7",
+    "grafana_frontend_o11y_app.site[0]": "a09fa105bad089b3f810bb55ed9dc9de7bf5b0e91695f153320cb007ba887d33",
     "grafana_rule_group.alerts": "c0777e65ad660a3fd2fb383143492704c878e7f407e05fea57f678631c08ff72",
     "grafana_rule_group.recording": "d704351ec2de81e13ca64ac98442fbef0dc40058b52544d196f3912515c49bef",
     "grafana_service_account.experiments[0]": "8ca563f053c76ceeff7afcd1eb2af24ce9ab09fcc4e9478b83c929969d14045d",
