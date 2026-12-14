@@ -1,5 +1,7 @@
 # grafana-cloud-agento11y-demo
 
+> **This repository is archived and no longer maintained.**
+
 A self-contained demo of AI observability on Grafana Cloud, built around **Touchline Times**, a
 fictional sports newspaper that publishes match news, betting odds and bookmaker offers. One
 `terraform apply` into your own AWS account, EKS cluster and Grafana Cloud stack stands up the
